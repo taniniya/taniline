@@ -72,3 +72,23 @@
 - **確信度:** フィールド表・型・エラー enum は確定（両 APK について）。
   nonce の値の同一性、metaData のキー名、追加メソッド
   （verifyQrCode 等）の用途は未確認。
+
+## 2026-12-30 — TalkService フィールド表の復元
+
+- **内容:** 公式 APK 26.20.0（origin.apk、classes14.dex）と
+  15.21.3（classes4.dex）の dex クラス構造解析で、M2 に必要な
+  TalkService メソッド（getProfile、sendMessage、sync、getChats、
+  getAllChatMids）と主要 struct（Message、Profile、Chat、Contact、
+  Operation 等）計23 struct のフィールド名・番号・型、関連 enum
+  （OpType 155値、ContentType、MIDType、SyncReason 等）、
+  LEGY エンドポイント設定（NORMAL /S4、LONG_POLLING /P5 等）を復元し
+  spec/04 に記録した。fetchOps / getChat / getContacts / getContact は
+  TalkService に存在せず、イベント受信は sync、連絡先は別サービスの
+  getContactsV3 系であることを確認。両版の差分は追加のみ
+  （Message.updatedTime、Contact.premiumBlocked / hiddenFromList）。
+- **出典:** 両 APK の静的解析（androguard で TField / enum 定数を
+  読み取り。解析スクリプトと生データはローカルの analysis/ のみ）。
+  生成コード・IDL の持ち込みなし。記録は事実のみ。
+- **確信度:** フィールド表・enum・エンドポイント定数は確定。
+  コンテナ要素型の一部、メソッド→パスの対応付け、ホスト名、
+  TalkException code enum、seq 採番は未確認。
