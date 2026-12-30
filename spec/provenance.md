@@ -119,3 +119,28 @@
 - **確信度:** 照合結果は静的読解で確定。実アカウントでのログイン・
   通話成立は未確認（作者自身が 0.1.0 未検証と明記）。実装・push は
   まだ行っていない。
+
+## 2026-12-30 — 通話シグナリング フィールド表の復元
+
+- **内容:** 公式 APK 26.20.0（origin.apk、classes14.dex）と
+  15.21.3（classes4.dex）の dex クラス構造解析で、通話経路取得
+  （acquireCallRoute / acquireGroupCallRoute / acquireOACallRoute /
+  acquirePaidCallRoute / lookupPaidCall）、getGroupCall、
+  inviteIntoGroupCall、kickoutFromGroupCall、通話 URL 系計14メソッドと
+  CallRoute / GroupCallRoute / GroupCall / CallHost 等の struct、
+  関連 enum（CallType、MediaType、Protocol、CallFlowType、
+  PaidCallType 等）を復元し spec/05 に記録した。共通25 struct は
+  両版完全一致。getCall / joinGroupCall / leaveGroupCall 等は
+  存在せず、参加・退出はメディア層の手続きと推定。
+  libandromeda.so（両版）の文字列から cassini participate の
+  付随項目34種、ue_extra_info（display_name 等）、subscribe、
+  strmSpec / fec_bypass、keepalive 設定キー、IBD probe、
+  eas 系コーデック文字列、ALI が RTP 拡張である旨の文字列を確認。
+  DESIGN.md §4.3 の RTCP 周期・FEC PT・keepalive 周期・probe 有無は
+  文字列では裏付けできず未確認のまま。
+- **出典:** 両 APK の静的解析（androguard で TField / enum 定数を
+  読み取り、.so は印字可能文字列抽出。解析スクリプトと生データは
+  ローカルの analysis/ のみ）。生成コード・IDL の持ち込みなし。
+- **確信度:** フィールド表・enum・文字列の存在は確定（両 APK について）。
+  メソッド→パスの対応付け、capabilities / fromEnvInfo の要素型、
+  participate 項目の意味・必須性、§4.3 仮説は未確認。

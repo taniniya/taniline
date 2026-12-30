@@ -9,6 +9,7 @@
 - [02-apk-analysis-15.21.3.md](02-apk-analysis-15.21.3.md) — 公式 APK 静的解析メモ（15.21.3）
 - [03-qr-login.md](03-qr-login.md) — QR ログイン（セカンダリデバイス認証）仕様ドラフト
 - [04-talk-service.md](04-talk-service.md) — TalkService 主要メソッドのフィールド表（M2）
+- [05-call-signaling.md](05-call-signaling.md) — 通話シグナリングのフィールド表と libandromeda 文字列所見（M5/M6）
 - [06-amecall-review.md](06-amecall-review.md) — AmeCall v0.1.0 レビューと全体取り込み計画（認証・通話）
 - [provenance.md](provenance.md) — 設計判断、方針、調査記録
 - [TEMPLATE.md](TEMPLATE.md) — 機能別仕様書のひな形
