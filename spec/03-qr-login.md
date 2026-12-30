@@ -188,6 +188,88 @@
   既存運用がある一方、Chrome 拡張系では LTSM（wasm）が
   鍵生成等に関与するという観測もあり、デバイス種別依存の可能性がある。
 
+### フィールド番号の復元（dex クラス構造解析、2026-12-30）
+
+公式 APK 15.21.3（classes12.dex）と現行版 26.20.0
+（origin.apk、SHA-256
+`6583a69f9c325e2ce07a8cb3f2e355c000a7669707fcbd1fe93b6043ea96b384`、
+classes9.dex）の両方で、Thrift 生成 struct の静的初期化子に
+埋め込まれた TField 定数（フィールド名・型 ID・フィールド番号）を
+androguard で読み取り、対応表を復元した。struct 名は
+toString 文字列から同定した。**両版で下表は完全に一致した**
+（難読化されたクラス名のみ異なる）。型 ID は Apache Thrift の
+標準値（BOOL=2、DOUBLE=4、I32=8、I64=10、STRING=11、STRUCT=12、
+MAP=13）。
+
+包み方（全メソッド共通）:
+
+- 引数: `<method>_args` struct のフィールド 1 `request`（STRUCT）に
+  リクエスト struct が入る。
+- 応答: `<method>_result` struct のフィールド 0 `success`（STRUCT）に
+  レスポンス struct、フィールド 1 `e`（STRUCT）に例外 struct が入る。
+
+| struct | フィールド（番号: 名前 型） |
+|---|---|
+| CreateQrSessionRequest | （空） |
+| CreateQrSessionResponse | 1: authSessionId STRING |
+| CreateQrCodeRequest | 1: authSessionId STRING |
+| CreateQrCodeForSecureResponse | 1: callbackUrl STRING、2: longPollingMaxCount I32、3: longPollingIntervalSec I32、4: nonce STRING |
+| CheckQrCodeVerifiedRequest | 1: authSessionId STRING |
+| CheckQrCodeVerifiedResponse | （空） |
+| VerifyCertificateRequest | 1: authSessionId STRING、2: certificate STRING |
+| VerifyCertificateResponse | （空） |
+| CreatePinCodeRequest | 1: authSessionId STRING |
+| CreatePinCodeResponse | 1: pinCode STRING |
+| CheckPinCodeVerifiedRequest | 1: authSessionId STRING |
+| CheckPinCodeVerifiedResponse | （空） |
+| QrCodeLoginV2ForSecureRequest | 1: authSessionId STRING、2: systemName STRING、3: modelName STRING、4: autoLoginIsRequired BOOL、5: nonce STRING |
+| QrCodeLoginV2Response | 1: certificate STRING、2: accessTokenV2 STRING、3: tokenV3IssueResult STRUCT、4: mid STRING、9: lastBindTimestamp I64、10: metaData MAP |
+| TokenV3IssueResult | 1: accessToken STRING、2: refreshToken STRING、3: durationUntilRefreshInSec I64、4: refreshApiRetryPolicy STRUCT、5: loginSessionId STRING、6: tokenIssueTimeEpochSec I64 |
+| RefreshApiRetryPolicy | 1: initialDelayInMillis I64、2: maxDelayInMillis I64、3: multiplier DOUBLE、4: jitterRate DOUBLE |
+| SecondaryQrCodeException | 1: code I32（下記 enum）、2: alertMessage STRING |
+
+- `metaData` は MAP 型で、読み取りコードから
+  **map<string, string>** と確定した（キー・値とも STRING）。
+  E2EE メタデータはこの map のエントリとして渡る形になる。
+  キー名の集合は未確認。
+- `nonce` は送受とも STRING 型。段階2の応答 nonce と
+  段階7のリクエスト nonce が同名・同型であることは、
+  「段階2の nonce をそのまま返す」説を支持するが、
+  値の同一性自体は実接続まで未確認。
+- QrCodeLoginV2Response のフィールド 5〜8 は欠番
+  （旧フィールドの削除跡と推定）。
+- エラーコード enum（両版一致）:
+  0 INTERNAL_ERROR、1 ILLEGAL_ARGUMENT、2 VERIFICATION_FAILED、
+  3 NOT_ALLOWED_QR_CODE_LOGIN、4 VERIFICATION_NOTICE_FAILED、
+  5 RETRY_LATER、100 INVALID_CONTEXT、101 APP_UPGRADE_REQUIRED。
+
+同じサービスに属すると思われる追加メソッドの struct も
+復元できた（用途は未確認。スマホ側＝許可する側の手続きと推定）:
+
+| struct | フィールド（番号: 名前 型） |
+|---|---|
+| VerifyQrCodeRequest | 1: authSessionId STRING、2: metaData MAP |
+| VerifyQrCodeResponse | （空） |
+| VerifyPinCodeRequest | 1: authSessionId STRING、2: pinCode STRING |
+| VerifyPinCodeResponse | （空） |
+| CancelPinCodeRequest | 1: authSessionId STRING |
+| CancelPinCodeResponse | （空） |
+| GetLoginActorContextRequest | 1: authSessionId STRING |
+| GetLoginActorContextResponse | 1: appType STRING、2: accessLocation STRING |
+
+なお 26.20.0 には GetLoginActorContext の別バリアント
+（1: sessionId、応答 1: applicationType / 2: ipAddress /
+3: location）も存在した。別サービスの同名 struct と推定され、
+QR ログイン側がどちらかは未確認。
+
+復元方法の詳細: メソッド名文字列（createQrCodeForSecure 等）を
+参照するラムダクラスから args/result struct を特定し、
+静的初期化子中の TField コンストラクタ
+（名前, 型 ID, 番号）呼び出しをレジスタ追跡で読み取った。
+解析スクリプトはローカルの analysis/ 配下（リポジトリ外）。
+生成コード・IDL の持ち込みはしていない。記録したのは
+フィールド名・番号・型という事実のみ。
+
 ## 出典・provenance
 
 - 観測方法: 既存実装・公開解析記事の「仕組み」参照（コード非コピー）、
@@ -220,14 +302,15 @@
 | QR への secret / e2eeVersion=1 付与 | 推定 | 複数出典で一致。符号化形式（base64 の種類）は未確認 |
 | verifyCertificate が状態遷移として必須 | 推定 | 二次資料のみ |
 | 証明書で PIN 省略 | 推定 | 複数出典で一致 |
-| 段階7の nonce の正体と型 | 未確認 | 出典が食い違う（サーバー nonce / PIN） |
+| 段階7の nonce の型 | 確定 | 送受とも STRING（両 APK で復元）。値が段階2の nonce と同一かは未確認 |
 | ログイン結果の要素（証明書・トークン・mid） | 推定 | 複数出典で一致 |
-| metaData の型・フィールド番号 | 未確認 | struct / map で食い違う |
+| metaData の型・フィールド番号 | 確定 | フィールド10、map<string,string>（両 APK で復元）。キー名の集合は未確認 |
 | E2EE 鍵チェーンの復号手順 | 未確認 | 古い出典のみ。M3 で確定 |
-| エラーコード表 | 推定 | 単一出典、網羅性なし |
+| エラーコード表 | 確定 | enum 定数を両 APK で復元（0〜5、100、101） |
 | libltsm 署名の要否 | 未確認 | デバイス種別依存の可能性 |
 | APK 15.21.3 のクラス・文字列の存在 | 確定 | 抽出候補で直接確認（この APK について） |
-| 現行版 26.20 系との差分 | 未確認 | 新しい APK 入手後にパイプラインで差分 |
+| 現行版 26.20.0 との差分（QR ログイン struct） | 確定 | フィールド表・エラー enum が 15.21.3 と完全一致（2026-12-30 照合） |
+| リクエスト/レスポンス struct のフィールド番号 | 確定 | TField 定数を両 APK で復元（本書の表） |
 
 ## 自前実装での再現メモ
 

@@ -55,3 +55,20 @@
   DESKTOPWIN のバージョン文字列、段階7の nonce の正体と型、
   metaData の型、E2EE 復号手順、libltsm 署名の要否、
   現行版 26.20 系との差分は未確認。サブ垢での実接続検証で確定させる。
+
+## 2026-12-30 — QR ログイン struct フィールド番号の復元
+
+- **内容:** 公式 APK 15.21.3（classes12.dex）と現行版 26.20.0
+  （origin.apk、SHA-256 は spec/03 参照、classes9.dex）の dex
+  クラス構造解析で、QR ログイン関連 Thrift struct の
+  フィールド名・番号・型を復元し spec/03 に表として記録した。
+  args はフィールド1 `request`、result はフィールド0 `success` /
+  1 `e`。metaData はフィールド10の map<string,string>、
+  nonce は送受とも STRING、エラーコード enum（0〜5、100、101）も
+  復元。**両版で完全一致**を確認した。
+- **出典:** 両 APK の静的解析（androguard で TField 定数を読み取り。
+  解析スクリプトと抽出生データはローカルの analysis/ のみ）。
+  生成コード・IDL の持ち込みなし。記録は事実のみ。
+- **確信度:** フィールド表・型・エラー enum は確定（両 APK について）。
+  nonce の値の同一性、metaData のキー名、追加メソッド
+  （verifyQrCode 等）の用途は未確認。
