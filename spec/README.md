@@ -11,6 +11,7 @@
 - [04-talk-service.md](04-talk-service.md) — TalkService 主要メソッドのフィールド表（M2）
 - [05-call-signaling.md](05-call-signaling.md) — 通話シグナリングのフィールド表と libandromeda 文字列所見（M5/M6）
 - [06-amecall-review.md](06-amecall-review.md) — AmeCall v0.1.0 レビューと全体取り込み計画（認証・通話）
+- [07-e2ee-key-registration.md](07-e2ee-key-registration.md) — E2EE 鍵登録・鍵バックアップ／端末移行のフィールド表と /EKBS4 実測
 - [provenance.md](provenance.md) — 設計判断、方針、調査記録
 - [TEMPLATE.md](TEMPLATE.md) — 機能別仕様書のひな形
 

@@ -144,3 +144,32 @@
 - **確信度:** フィールド表・enum・文字列の存在は確定（両 APK について）。
   メソッド→パスの対応付け、capabilities / fromEnvInfo の要素型、
   participate 項目の意味・必須性、§4.3 仮説は未確認。
+
+## 2026-12-30 — E2EE 鍵登録・バックアップ フィールド表の復元と /EKBS4 実測
+
+- **内容:** 公式 APK 26.20.0（classes14/9/7/13.dex）と 15.21.3 の
+  dex 解析で、E2EE 鍵登録（registerE2EEPublicKey / V2、
+  getE2EEPublicKey、negotiate、グループ鍵系、confirm/respond 系）、
+  鍵バックアップ系（getE2EEKeyBackupInfo、証明書、
+  createE2EEKeyBackupEnforced、restore、delete）、Lifetime 系、
+  端末移行系（checkIfEncryptedE2EEKeyReceived、
+  sendEncryptedE2EEKey）の args/result・主要 struct・enum
+  （バックアップ例外 code、create reason、TalkException code）を
+  復元し spec/07 に記録した。両版の対象 struct は完全一致。
+  create reason に BACKGROUND_NEW_KEY_CREATED があり、
+  「新鍵作成時にバックアップ再登録」仮説と整合。
+- **実測:** サブ垢「マジの予備」セッションで読み取り系のみ試行。
+  鍵バックアップ系は `/S4` では Invalid method name（旧調査の
+  再現）、**`/EKBS4` で getE2EEKeyBackupInfo /
+  getE2EEKeyBackupCertificates が成功**。getKeyBackupCertificatesV2
+  と Lifetime 系は EKBS4 で unknown method（別パス未特定）。
+  `/S4` negotiateE2EEPublicKey / getE2EEPublicKey 成功
+  （version=1、specVersion=2）。登録・作成・削除・復元は未試行。
+  本番 Bot 垢には一切触れていない。
+- **出典:** 両 APK の静的解析（androguard、解析生データは
+  ローカルの analysis/ のみ）とサブ垢読み取り RPC。
+  生成コード・IDL の持ち込みなし。秘密情報は記録していない。
+- **確信度:** フィールド表・enum・/EKBS4 の実在は確定。
+  Lifetime/V2 証明書系パス、blob 内部形式・鍵導出、
+  missingKeyIds のみ応答の意味は未確認。登録系の試行は
+  blob 解明と影響範囲の確信が得られるまで行わない。
