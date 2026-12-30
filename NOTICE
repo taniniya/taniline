@@ -1,0 +1,34 @@
+TaniLine incorporates AmeCall v0.1.0.
+
+Copyright (c) 2026 黑蘿 アメジスト
+Imported on 2026-12-30.
+
+Imported scope: packages/taniline/src/, types/, docs/, examples/, and test/.
+Modifications: Message Thrift field numbers and fields were aligned with
+spec/04-talk-service.md; QR X25519 private-key persistence is opt-in and
+in-memory by default; package metadata, headers, documentation, examples,
+tests, package import names, and storage-key namespace were adapted for this
+repository. Other imported protocol and media implementations retain their
+original behavior.
+
+MIT License
+
+Copyright (c) 2026 黑蘿 アメジスト
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

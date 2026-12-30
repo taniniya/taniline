@@ -1,0 +1,25 @@
+{
+  "name": "taniline",
+  "version": "0.1.0",
+  "description": "Unofficial LINE client and voice calling library",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": { "default": "./src/index.mjs", "import": "./src/index.mjs", "types": "./types/index.d.ts" },
+    "./audio": { "default": "./src/audio/index.mjs", "import": "./src/audio/index.mjs" },
+    "./codec": { "default": "./src/codec/index.mjs", "import": "./src/codec/index.mjs" },
+    "./media": { "default": "./src/media/index.mjs", "import": "./src/media/index.mjs" },
+    "./package.json": "./package.json",
+    "./qr": { "default": "./src/qr/index.mjs", "import": "./src/qr/index.mjs" },
+    "./opus": { "default": "./src/opus/index.mjs", "import": "./src/opus/index.mjs" },
+    "./call": { "default": "./src/call/index.mjs", "import": "./src/call/index.mjs" }
+  },
+  "files": ["src", "types", "docs", "examples", "README.md", "LICENSE"],
+  "scripts": {
+    "check:examples": "node --check examples/echo-bot.mjs && node --check examples/call-wav.mjs && node --check examples/incoming-log.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
