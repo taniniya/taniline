@@ -28,3 +28,7 @@ analysis-dumps/
 local-dumps/
 *.dump
 *.log
+analysis/
+*.apk
+*.xapk
+*.apks
