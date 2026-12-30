@@ -353,3 +353,10 @@ QR ログイン側がどちらかは未確認。
   未確認項目のうち実装に必須なもの（ホスト、ヘッダー、
   バージョン文字列、nonce、metaData）が確定に更新されていること。
 - 関連テストまたは記録へのリンク: DESIGN.md §5 M1、spec/01、spec/02。
+
+## 実測確認（2026-12-30、サブアカウント「マジの予備」、ANDROIDSECONDARY）
+
+- ロングポーリングのヘッダーは `x-lst: <ms>` + **`x-line-access: <authSessionId>`**（x-line-session-id では403）。
+- stage 7 の nonce は createQrCodeForSecure 応答 field 4 の文字列（32文字）をそのまま返す。PINをnonceに入れると code=1、base64再符号化でも通らない。
+- 接続先は `legy.line-apps.com`、ヘッダーに `x-lpv: 1` と `accept: application/x-thrift`、端末プロファイル ANDROIDSECONDARY / 26.6.2 / Android OS / 16 で stage 7 が成功（legy-jp + x-lpv無し + Android/14 では code=4 NOT_ALLOWED_QR_CODE_LOGIN。どの要素が決め手かは未分離）。
+- ログイン後 getProfile（/S4）と getChats（/SYNC4 経由含む）が成功し、チャット2件取得。M1・M2の実機検証完了。

@@ -57,7 +57,7 @@ function warn(logger, message) {
 function loginEndpoints(transport) {
   const endpoint = transport.endpoint ?? "legy.line-apps.com";
   if (endpoint === "legy.line-apps.com" || endpoint === JP_ENDPOINT) {
-    return [JP_ENDPOINT, "legy.line-apps.com"];
+    return ["legy.line-apps.com", JP_ENDPOINT];
   }
   return [endpoint];
 }
@@ -453,14 +453,14 @@ export async function qrLogin(transport, storage, options) {
 
     const profile = transport.deviceProfile;
     const nonceValue = code.nonce instanceof Uint8Array && code.nonce.length > 0
-      ? bytesToBase64(code.nonce)
-      : "";
+      ? new TextDecoder().decode(code.nonce)
+      : (typeof code.nonce === "string" ? code.nonce : "");
     const loginRequest = {
       authSessionId,
       systemName: profile.systemName,
       modelName: "AmeCall",
       autoLoginIsRequired: true,
-      nonce: pin ?? nonceValue,
+      nonce: nonceValue || pin || "",
     };
     let result;
     try {
@@ -470,11 +470,11 @@ export async function qrLogin(transport, storage, options) {
         resultSchema: QrLoginResultSchema, auth: false, signal,
       });
     } catch (error) {
-      const alternate = pin && nonceValue && pin !== nonceValue ? nonceValue : null;
+      const alternate = pin && nonceValue && pin !== nonceValue ? pin : null;
       if (!alternate || error.code === "ABORTED" || error.code === "NETWORK") {
         throw stageError("QRログイン確定", error);
       }
-      warn(logger, "PIN形式でQRログインに失敗したため、nonce形式で再試行します");
+      warn(logger, "nonce形式でQRログインに失敗したため、PIN形式で再試行します");
       result = await callStage("QRログイン確定", () => transport.rpc({
         path: QR_PATH, method: "qrCodeLoginV2ForSecure", endpoint,
         argsSchema: QrLoginV2ForSecureArgs,

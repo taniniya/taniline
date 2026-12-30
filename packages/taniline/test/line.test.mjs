@@ -821,7 +821,7 @@ test("QR待機は即時例外でも間隔を空けて再発行し、最後のエ
   assert.ok(Date.now() - startedAt >= 400);
   const polls = calls.filter((call) => call.method === "checkQrCodeVerified");
   assert.equal(polls.length, 25);
-  assert.ok(polls.every((call) => call.endpoint === "legy-jp.line-apps.com"));
+  assert.ok(polls.every((call) => call.endpoint === "legy.line-apps.com"));
   assert.ok(polls.every((call) => call.longPollMs <= 150000));
 });
 
@@ -911,6 +911,6 @@ test("RSA鍵取得は400の経路から別ヘッダ経路へ切り替える", as
   assert.equal(result.accessToken, "access-2");
   assert.equal(rsaCalls, 2);
   const rsaRequests = calls.filter((call) => call.method === "getRSAKeyInfo");
-  assert.ok(rsaRequests[0].url.startsWith("https://legy-jp.line-apps.com/"));
+  assert.ok(rsaRequests[0].url.startsWith("https://legy.line-apps.com/"));
   assert.match(rsaRequests[1].headers["x-line-application"], /^DESKTOPMAC\t/);
 });

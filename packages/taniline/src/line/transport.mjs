@@ -4,8 +4,8 @@ import { AmeCallError, abortedError, isAbortError, mapTalkErrorCode } from "./er
 
 export const DeviceProfiles = Object.freeze({
   android: { device: "ANDROID", appVersion: "26.6.2", systemName: "Android OS", systemVersion: "16" },
-  "android-secondary": { device: "ANDROIDSECONDARY", appVersion: "26.6.2", systemName: "Android", systemVersion: "14" },
-  "desktop-windows": { device: "DESKTOPWIN", appVersion: "9.7.0.3556", systemName: "Windows", systemVersion: "10.0.0-NT-x64" },
+  "android-secondary": { device: "ANDROIDSECONDARY", appVersion: "26.6.2", systemName: "Android OS", systemVersion: "16" },
+  "desktop-windows": { device: "DESKTOPWIN", appVersion: "9.7.0.3556", systemName: "WINDOWS", systemVersion: "10.0.0-NT-x64" },
   "desktop-mac": { device: "DESKTOPMAC", appVersion: "8.7.0", systemName: "MAC", systemVersion: "10.15.7" },
 });
 
@@ -150,7 +150,9 @@ export class LineTransport {
       "user-agent": this.userAgent,
       "content-type": "application/x-thrift; protocol=TCOMPACT",
       "x-lal": "ja_JP",
+      "x-lpv": "1",
       "x-lhm": "POST",
+      accept: "application/x-thrift",
       ...extraHeaders,
     };
     if (auth && this.accessToken) headers["x-line-access"] = this.accessToken;
