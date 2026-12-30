@@ -320,10 +320,10 @@ export class PlanetTransport {
   endpoints() {
     const port = this.route.voipUdpPort;
     const validPort = Number.isInteger(port) && port >= 1 && port <= 65535;
-    const make = (host, family) =>
-      validPort && typeof host === "string" && host.length > 0
-        ? { host, port, family }
-        : null;
+    const make = (host, family) => {
+      const first = typeof host === "string" ? host.split(",")[0].trim() : "";
+      return validPort && first.length > 0 ? { host: first, port, family } : null;
+    };
     const v4 = make(this.route.voipAddress, "udp4");
     const v6 = make(this.route.voipAddress6, "udp6");
     const list = this.preferIpv6 ? [v6, v4] : [v4, v6];

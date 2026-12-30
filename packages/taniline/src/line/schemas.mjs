@@ -463,25 +463,22 @@ export const GetLastOpRevisionArgs = {};
 export const GetLastOpRevisionResult = resultSchema(i64("success"));
 
 export const AcquireCallRouteArgs = {
-
-  1: str("to"),
-  2: i32("callType"),
-  3: mapOf("fromEnvInfo", "string", "string"),
+  2: str("to"),
+  3: i32("callType"),
+  4: mapOf("fromEnvInfo", "string", "string"),
 };
 export const AcquireCallRouteResult = resultSchema(structOf("success", CallRouteSchema));
 
 export const GetGroupCallArgs = {
-
-  1: str("chatMid"),
+  2: str("chatMid"),
 };
 export const GetGroupCallResult = resultSchema(structOf("success", GroupCallSchema));
 
 export const AcquireGroupCallRouteArgs = {
-
-  1: str("chatMid"),
-  2: i32("mediaType"),
-  3: bool("isInitialHost"),
-  4: listOf("capabilities", "string"),
+  2: str("chatMid"),
+  3: i32("mediaType"),
+  4: bool("isInitialHost"),
+  5: listOf("capabilities", "string"),
 };
 export const AcquireGroupCallRouteResult = resultSchema(
   structOf("success", GroupCallRouteSchema),
