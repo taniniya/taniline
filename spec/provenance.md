@@ -35,3 +35,23 @@
 - **内容:** DESIGN.md §3.4 の APK 解析パイプラインを追加し、`tools/apk-extract` を試作。公式ユニバーサル APK 15.21.3（SHA-256 は spec/02 参照）を解析対象として固定し、dex 文字列 464,312 件、thrift 関連クラス 4,947 件、ネイティブライブラリ 76 本を抽出。詳細は `spec/02-apk-analysis-15.21.3.md`。
 - **出典:** 公式配布 APK の静的解析（抽出生データはローカルのみ、リポジトリ外）。
 - **確信度:** 構成・件数は確定。現行版との差分は未確認。
+
+## 2026-12-30 — QR ログイン仕様ドラフト
+
+- **内容:** `spec/03-qr-login.md` を作成。ForSecure 方式の7段階手続き
+  （createSession → createQrCodeForSecure → checkQrCodeVerified →
+  verifyCertificate → createPinCode → checkPinCodeVerified →
+  qrCodeLoginV2ForSecure）、エンドポイント2種、ヘッダー候補、
+  デバイス種別、証明書による PIN 省略、E2EE 鍵チェーン受け取り、
+  セッション保存要素を、項目ごとの確信度付きで記録した。
+- **出典:** LINEJS（evex-dev/linejs）の公開ドキュメント等の
+  「仕組み」参照（コード非コピー、DESIGN.md §2）、QR ログインの
+  公開解析記事（Android APK 14 系対象）、Chrome 拡張系 API の
+  公開資料、および公式 APK 15.21.3 抽出候補との照合
+  （secondarylogin / secondarydevicelogin 配下クラスと
+  createQrCodeForSecure 等の文字列存在を確認。
+  checkQrCodeVerified 等は抽出候補で再現できず未確認）。
+- **確信度:** 手続きの流れは推定。ホスト名、ヘッダーの正確な値、
+  DESKTOPWIN のバージョン文字列、段階7の nonce の正体と型、
+  metaData の型、E2EE 復号手順、libltsm 署名の要否、
+  現行版 26.20 系との差分は未確認。サブ垢での実接続検証で確定させる。
