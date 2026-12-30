@@ -1,0 +1,30 @@
+# Node.js / TypeScript
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.session
+*.token
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Packet captures and local analysis output
+*.pcap
+*.pcapng
+*.cap
+captures/
+analysis-dumps/
+local-dumps/
+*.dump
+*.log
