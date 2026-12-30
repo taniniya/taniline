@@ -5,6 +5,7 @@
 ## 文書一覧
 
 - [00-overview.md](00-overview.md) — プロトコル各層の概要と未確認事項
+- [01-thrift-compact.md](01-thrift-compact.md) — Thrift Compact Protocol コーデック
 - [provenance.md](provenance.md) — 設計判断、方針、調査記録
 - [TEMPLATE.md](TEMPLATE.md) — 機能別仕様書のひな形
 
