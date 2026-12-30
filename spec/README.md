@@ -9,12 +9,15 @@
 - [02-apk-analysis-15.21.3.md](02-apk-analysis-15.21.3.md) — 公式 APK 静的解析メモ（15.21.3）
 - [03-qr-login.md](03-qr-login.md) — QR ログイン（セカンダリデバイス認証）仕様ドラフト
 - [04-talk-service.md](04-talk-service.md) — TalkService 主要メソッドのフィールド表（M2）
+- [06-amecall-review.md](06-amecall-review.md) — AmeCall v0.1.0 レビューと全体取り込み計画（認証・通話）
 - [provenance.md](provenance.md) — 設計判断、方針、調査記録
 - [TEMPLATE.md](TEMPLATE.md) — 機能別仕様書のひな形
 
 ## 参照と実装の方針
 
 既存実装は通信の仕組みや手順を理解するために参照できます。コード、行単位の言い換え、生成型定義・IDL、コメント・文書・API命名は持ち込みません。公式アプリや自分の端末・自分のアカウントの観測で裏付け、観測方法・対象バージョン・日付をprovenanceに記録します。他人のアカウントや通信データは使いません。これは「完全クリーンルーム」ではなく、仕組みを参照しつつ自前実装する方針です。
+
+例外: AmeCall v0.1.0（MIT、著作権 黑蘿 アメジスト）は、Tanishi の決定（2026-12-30）によりクレジット表記を入れて全体を土台として取り込んでよい。詳細は [06-amecall-review.md](06-amecall-review.md)。この例外は他のライブラリには及ばない。
 
 ## 確信度
 
