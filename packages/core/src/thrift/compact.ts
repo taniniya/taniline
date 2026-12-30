@@ -135,7 +135,7 @@ function writeValue(writer: Writer, value: TValue): void {
 function writeFields(writer: Writer, fields: TField[]): void {
   let previous = 0;
   for (const field of fields) {
-    checkInteger(field.id, 1, 32767, "field id");
+    checkInteger(field.id, 0, 32767, "field id");
     const type = typeForValue(field.value);
     if (type === CompactType.BOOLEAN_TRUE || type === CompactType.BOOLEAN_FALSE) {
       // Boolean value is carried by the field header.
@@ -235,7 +235,7 @@ function readFields(reader: Reader): TField[] {
     const delta = header >>> 4; let id: number;
     if (delta === 0) { id = (reader.byte() << 8) | reader.byte(); }
     else id = previous + delta;
-    if (id <= 0 || id > 32767) throw new ThriftDecodeError("invalid field id");
+    if (id < 0 || id > 32767) throw new ThriftDecodeError("invalid field id");
     const value = type === CompactType.BOOLEAN_TRUE ? bool(true) : type === CompactType.BOOLEAN_FALSE ? bool(false) : decodeType(reader, type);
     fields.push({ id, value }); previous = id;
   }

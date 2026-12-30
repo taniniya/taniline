@@ -88,6 +88,7 @@ test("encoding validates numeric and field id ranges", () => {
   assert.throws(() => encodeStruct([field(1, byte(128))]), RangeError);
   assert.throws(() => encodeStruct([field(1, i16(32768))]), RangeError);
   assert.throws(() => encodeStruct([field(1, i32(2147483648))]), RangeError);
-  assert.throws(() => encodeStruct([field(0, i32(0))]), RangeError);
+  assert.doesNotThrow(() => encodeStruct([field(0, i32(0))]));
+  assert.throws(() => encodeStruct([field(32768, i32(0))]), RangeError);
   assert.throws(() => encodeStruct([field(1, i64(1n << 63n))]), RangeError);
 });
