@@ -226,11 +226,183 @@ TalkException code enum（130値）も復元済み。E2EE 関連:
   平文化、鍵作成者チェック、鍵直し手順）をライブラリ機能として
   正式化する方針は、バックアップ再登録が成立しても残す。
 
+## 追補（2026-12-30 深夜）: blob 内部形式と Lifetime パス
+
+APK 15.21.3 の Java 層（クラス名が読める版）と 26.20.0 の
+`libsbclib.so`（シンボル未 strip、arm64）を静的解析し、さらに
+サブ垢で読み取り系のみ追加実測した。書き込み系は未試行。
+本番 Bot 垢では何も試していない。
+
+### 追加実測（サブ垢、読み取りのみ）
+
+- Lifetime 系パスは **`/LKBS4`**。APK 内の短縮パス候補から
+  特定し、サブ垢で確認した。
+  - `/LKBS4` validateLifetimeKeyBackup
+    （masterKeyTimestamp=0、blobHeaderHash=空、metadataList=空）
+    → E2EEKeyBackupException code=4（NO_BACKUP）、
+    reason は "no backup"。サブ垢に Lifetime バックアップが
+    無いか、不一致が NO_BACKUP に丸められる。
+  - `/LKBS4` getLifetimeKeyBackupPayloadDataList
+    （metadataList=空）→ 成功、payloadDataList / failedPayloads
+    とも空リスト。
+  - getKeyBackupCertificatesV2 は `/LKBS4` でも
+    `unknown method`（`/EKBS4` でも unknown、既報）。
+    V2 証明書取得は現行サーバーでは別経路か未提供。
+- `/EKBS4` getE2EEKeyBackupInfo は再測でも missingKeyIds
+  （空集合）のみ。getE2EEKeyBackupCertificates は
+  urlHashList 1件・116文字・スラッシュ無し・英数字と
+  アンダースコアのみ（値は記録しない）。
+- サブ垢セッションには E2EE 秘密鍵が保存されていない
+  （storage のキー構造のみ確認）。keyId 6146369 は公式アプリ
+  側の鍵であり、ここから実鍵入りバックアップは作れない。
+  捏造した鍵リストで createE2EEKeyBackupEnforced を呼ぶと
+  既存バックアップを上書きしうるため実行していない。
+
+### 共通部品（libsbclib）
+
+- 全 blob は標準 MessagePack。暗号は AES-128-GCM
+  （tag 16B 末尾付加）と AES-128-CTR、鍵導出は HKDF と
+  Argon2id、鍵交換は P-256 ECDH（共有秘密は X 座標 32B）、
+  ハッシュは SHA-256。HKDF の MD 種別は、埋め込み mbedtls の
+  テーブル（出力32B／ブロック64B、SHA-256 IV 定数）から
+  SHA-256 と確定した。
+- Argon2id は全用途共通で出力16B、salt=mid、
+  t=4、m=131072 KiB、lanes=4、version 0x13。
+  用途ごとに associated data が変わる。
+- SGX 公開鍵へのラップ（key_wrapping）:
+  一時 P-256 鍵ペアを生成し、証明書公開鍵ごとに
+  ECDH → HKDF（salt なし、info は文脈文字列）で
+  key16+iv16 を導出 → AES-128-CTR で平文を暗号化。
+  MessagePack 形は `[bin64 証明書公開鍵, bin 暗号文]`。
+  一時公開鍵は header / claim 本体に別途入る。
+- 証明書取得: getE2EEKeyBackupCertificates の urlHashList の
+  各要素を CDN_OBS ベース URL のパスセグメントとして GET し、
+  X.509 証明書としてキャッシュする（Java 層で確認）。
+  native 側は埋め込み CA（release/beta）で検証して EC 公開鍵を
+  取り出す。証明書チェーン検証の再実装は未了であり、
+  実装側は「信頼できる SGX 公開鍵／証明書を呼び出し側が渡す」
+  前提に留める。
+
+### v1 blob（createE2EEKeyBackupEnforced 用）
+
+- pinHash16 = Argon2id(PIN/passcode, salt=mid, AD="ARGON2_PIN")。
+- payload: seed16 は乱数。
+  - 鍵要素 metadata: LetterSealingKey `[1, keyId]`、
+    BackupPin `[2]`、MasterKey `[3, timestamp]`。
+    暗号化側要素は順に bin(秘密鍵)、str(PIN)、bin(master key)。
+  - metadataPacked = msgpack([metadata...])（平文。
+    サーバーが keyId を読めることが missingKeyIds の根拠）。
+  - HKDF(ikm=seed, salt なし, info="BACKUP_SEED") →
+    key16+nonce12。AES-128-GCM、AD=metadataPacked、
+    平文=msgpack([要素...])、ct||tag。
+  - payload = msgpack([1, [metadata...], bin(ct||tag)])。
+- header: HKDF(ikm=pinHash, salt=mid, info="BACKUP_PIN") →
+  key16+nonce12。shared32 = AES-128-GCM
+  （AD=BE64(timestamp)||SHA256(payload)、平文=seed16）の
+  ct16||tag16。shared32 を各 SGX 公開鍵へ
+  info="BACKUP_SHARED" でラップ。
+  header = msgpack([2, timestamp, bin64 一時公開鍵,
+  [key_wrapping...], bin32 SHA256(payload)])。
+- headerHash / payloadHash は単なる SHA256。
+- 公式アプリはローカル全 E2EE 鍵を LetterSealingKey 化し、
+  証明書取得・検証のうえ上記 blob を
+  CreateE2EEKeyBackupEnforcedRequest(header, payload, reason)
+  で送る（Java 層 E2eeKeyDataManager で確認）。
+  新鍵作成時は reason=BACKGROUND_NEW_KEY_CREATED。
+
+### v1 復元・移行
+
+- RestoreClaim: seed16 乱数をローカル保持し、SGX へ
+  info="CLAIM_SHARED" でラップ。末尾32B =
+  AES-128-GCM（HKDF(ikm=seed, salt=mid, info="CLAIM_SEED") の
+  key/nonce、AD=BE64(timestamp)、平文=pinHash16）の ct||tag。
+  claim は header と同形
+  `[2, timestamp, bin64 一時公開鍵, [key_wrapping...], bin32]`。
+- recoveryKey = msgpack([1, bin16])。HKDF(ikm=claim seed,
+  salt なし, info="RESTORE_SEED") → key16+iv16、
+  AES-128-CTR で復号すると payload seed が得られ、
+  payload を復号できる。
+- 端末移行（migration）blob は同じ payload 構成で、
+  入力 seed から HKDF(info="RESTORE_SEED") で payload seed を
+  CTR 暗号化した recoveryKey を対で返す。
+  registerE2EEPublicKeyV2 用ではない。
+
+### Lifetime v2/v3（/LKBS4）
+
+- SecretFactor: password（type=1）は
+  Argon2id(password, salt=mid, AD="V2_ARGON2_PASSWORD")、
+  recovery code（type=2）は AD="V2_ARGON2_RECOVERY"。
+  いずれも hash16。
+- header v3: seed16 乱数を SGX へ info="V2_HEADER_SHARED" で
+  ラップ。factor ごとに:
+  - HKDF(ikm=factorHash, salt=mid, info="V2_HEADER_FACTOR") →
+    key16+nonce12。
+  - AD 117B = u16le(3)||mid33B||i64le(headerTimestamp)||
+    i64le(masterKeyTimestamp)||一時公開鍵64B||u16le(factorType)。
+    masterKey16 を AES-128-GCM 暗号化（ct||tag）。
+  - HKDF(ikm=seed, salt=u64le(slot index), info="V2_HEADER_SLOT")
+    → CTR key16+iv16 で上記をさらに暗号化。
+  - slot = [factorType, bin(暗号文)]。
+  - header = msgpack([3, bin33 mid, headerTimestamp,
+    masterKeyTimestamp, bin64 一時公開鍵,
+    [key_wrapping...], [slot...]])。
+
+    2つの timestamp の順序は JNI 呼び出しからの推定であり、
+    実サーバーでの検証は未了。
+- payload v2: salt16 乱数。HKDF(ikm=masterKey, salt=salt16,
+  info="V2_PAYLOAD_MASTER") → key16+nonce12。
+  - type1（E2EE 鍵）: 平文は秘密鍵32B、AD =
+    u16le(2)||u16le(1)||i64le(contentTimestamp)||
+    i64le(masterKeyTimestamp)||公開鍵32B（52B）。
+    payload = [2, 1, contentTimestamp, masterKeyTimestamp,
+    bin16 salt, bin32 公開鍵, bin(ct||tag)]。
+    秘密鍵から公開鍵を再計算して一致検証する。
+  - type2（InitialFullSync 鍵）: 平文は ifsKey32B、AD は
+    公開鍵なしの20B。payload = [2, 2, contentTimestamp,
+    masterKeyTimestamp, bin16 salt, bin(ct||tag)]。
+
+    timestamp 順序は header と同じく推定。
+- RestoreClaim v3: seed16 を SGX へ info="V2_CLAIM_SHARED" で
+  ラップ。HKDF(ikm=seed, salt=mid, info="V2_CLAIM_SEED") →
+  key16+nonce12。AD 109B = u16le(3)||mid33B||
+  i64le(timestamp)||一時公開鍵64B||u16le(factorType)。
+  末尾32B = AES-GCM（平文=factorHash16）の ct||tag。
+  claim = [3, bin33 mid, timestamp, bin64 一時公開鍵,
+  [key_wrapping...], factorType, bin32]。
+- recoveryKey v2 = [2, timestamp, bin32]。
+  HKDF(ikm=claim seed, salt=mid, info="V2_RESTORE_SEED") →
+  key16+nonce12、AD=u16le(2)||i64le(timestamp)、
+  AES-GCM 復号で masterKey16 が得られる。
+- LifetimePayloadData の metadata union は
+  1: e2ee（e2eePublicKeyId i64）、
+  2: singleValue（type enum、INITIAL_BACKUP_ENCRYPTION_KEY）。
+  registerE2EEPublicKeyV2 の blobPayload はこの Lifetime
+  payload と推定されるが、生成箇所の完全な特定と実証は未了。
+
+### 残る不確実性・危険点
+
+- Bot 垢に PIN/passcode が設定されているか不明。勝手な PIN で
+  新規バックアップを作ると、公式アプリ復元時にその PIN を
+  聞かれる／既存バックアップを上書きする危険がある。
+  自動送信は、既存 PIN と信頼できる SGX 公開鍵と全登録鍵の
+  秘密鍵が揃う場合のみ有効化し、既定は無効とする。
+- グループ鍵 🔒 問題に対して v1 再登録と Lifetime 登録の
+  どちらが効くかは未確定。公式アプリでの復元確認が必要。
+- 証明書チェーン検証（埋め込み CA）と CDN_OBS 実 URL からの
+  証明書取得は未実装。urlHash の値は秘密扱いのまま記録しない。
+- ネイティブとの相互検証手段（qemu/ghidra 等）が無いため、
+  実装の担保は生成側と復元側を独立に逆解析した仕様同士の
+  往復整合に留まる。実サーバー受理は未検証。
+
 ## 出典・provenance
 
 - 観測方法: 静的解析（androguard で TField / enum 定数を読み取り。
   struct 名は toString 文字列から同定）＋サブ垢セッションでの
   読み取り系 RPC 実測（2026-12-30）。
+- 追補の観測方法: 15.21.3 Java 層のクラス解析＋26.20.0
+  `libsbclib.so` の arm64 逆アセンブル（シンボル・文字列・
+  定数から再構成）＋サブ垢読み取り系 RPC（`/LKBS4` 含む）。
+  書き込み系 RPC は呼んでいない。
 - 対象アプリ・バージョン: LINE Android 26.20.0
   （base-26.20.0.apk、classes14/9/7/13.dex 主）、15.21.3 照合。
 - 生成コード・IDL の持ち込みなし。記録は事実のみ。
@@ -245,7 +417,27 @@ TalkException code enum（130値）も復元済み。E2EE 関連:
 | enum の名前→値 | 確定 | clinit 定数を復元 |
 | バックアップ系パス `/EKBS4` | 確定 | サブ垢実測で info/certificates 成功 |
 | Talk 系 E2EE パス `/S4` | 確定（一部） | negotiate/getPublicKey 実測成功。他は推定 |
-| Lifetime 系・V2 証明書系パス | 未確認 | EKBS4/PBK4 否定のみ |
-| blob 内部形式・鍵導出 | 未確認 | native SecureBackup 未解析 |
+| Lifetime 系パス `/LKBS4` | 確定 | サブ垢実測で validate（NO_BACKUP）/ payload list 成功 |
+| V2 証明書系パス | 未確認 | EKBS4/LKBS4 とも unknown method |
+| blob 内部形式・鍵導出 | ほぼ確定 | libsbclib 逆アセンブルで再構成。Lifetime timestamp 順序は推定、実サーバー受理・公式アプリ復元は未検証 |
+| 証明書取得・チェーン検証 | 一部確定 | CDN_OBS パス取得と埋め込み CA 検証の存在は確認。再実装・実 URL 取得は未了 |
 | 「新鍵作成時にバックアップ再登録」 | 推定 | reason enum 名と仮説の整合。実挙動未観測 |
 | missingKeyIds のみ応答の意味 | 未確認 | 公式アプリ側状態との対応付け待ち |
+
+### 実装状況（2026-12-30）
+
+- linejs-improved `e5c4cae` に実装・push 済み:
+  v1/Lifetime blob codec（MessagePack、Argon2id、HKDF-SHA256、
+  AES-GCM/CTR、P-256 SGX ラップ）、`/EKBS4`
+  create/restore/delete と `/LKBS4` createLifetimeKeyBackup の
+  wrapper、`registerE2EEKeyBackup()` /
+  `getE2EEKeyBackupStatus()`、グループ鍵作成後の自動登録
+  （opt-in、既定無効。既存 PIN と信頼できる SGX 公開鍵／証明書が
+  必須で、登録済み全鍵の秘密鍵が揃わない場合は送信を拒否）。
+- 検証: key_backup テスト6件、packages/linejs 全397テスト、
+  typecheck、build が taniserver で成功。repo formatter
+  （vp fmt / oxfmt）は taniserver 上で既存ファイルでも
+  exit 132 で落ちるため未適用。
+- 未検証: 実サーバーが生成 blob を受理するか、公式アプリで
+  復元できるか。書き込み系 RPC はサブ垢でも呼んでいない。
+  本番 Bot 垢では何も試していない。
