@@ -345,7 +345,7 @@ export async function qrLogin(transport, storage, options) {
       ?? Math.min(Math.max(maxCount * intervalSec * 1000, 120_000), 600_000);
     const intervalMs = options.qrPollIntervalMs
       ?? Math.min(Math.max(intervalSec * 1000, 1000), 10_000);
-    const pollHeaders = { "x-line-session-id": authSessionId };
+    const pollHeaders = { "x-line-access": authSessionId };
     const pace = async (startedAt, deadline) => {
       const elapsed = Date.now() - startedAt;
       const remaining = deadline - Date.now();

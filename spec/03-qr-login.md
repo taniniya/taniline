@@ -48,7 +48,7 @@
 | x-lal | `ja_JP` 等のロケール | |
 | x-lhm | `POST` | |
 | x-lst | ロングポーリング時の待ち時間（ミリ秒、例 150000） | ポーリング系のみ |
-| X-Line-Access | アクセストークン | ログイン完了後の通常リクエスト用。ログイン手続き中に要るかは未確認 |
+| X-Line-Access | アクセストークン | ログイン完了後の通常リクエスト用。**QRロングポーリング（checkQrCodeVerified / checkPinCodeVerified）では authSessionId をこのヘッダーで送る**（2026-12-30実測: x-line-session-id では403、x-line-access でロングポーリング成立。仕組みはLINEJS参照） |
 
 - 応答ヘッダー `x-line-next-access` でトークンが差し替えられる
   場合があるとされる（ログイン後も含む全般の話）。
