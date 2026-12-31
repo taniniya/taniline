@@ -1,6 +1,6 @@
 # TaniLine（仮称）
 
-**開発初期のWIPです。現在の状態は M1 進行中（Thrift コーデック実装済み、ログイン機能は未実装）です。**
+**WIPです。QRログインとプロフィール／チャット取得はセカンダリアカウントで実機確認済み（2026-12-30）。現在は改良フォーク [linejs-improved](https://github.com/taniniya/linejs-improved) 側に注力しており、本リポジトリは仕様調査の記録と自前実装として維持しています。**
 
 LINEの公式クライアントではない、非公式のクライアントライブラリを目指す個人開発プロジェクトです。名称は仮であり、LINEの商標との近さを含めて変更する可能性があります。
 
@@ -32,7 +32,7 @@ LINEの公式クライアントではない、非公式のクライアントラ�
 
 ## APIの状態
 
-APIは未実装です。以下は設計上の予定であり、現時点では利用できません。
+ルートの統合APIは未整備です（`packages/taniline/` に取り込み済みの実装があります）。以下は設計上の予定です。
 
 ```ts
 // 計画中のAPI例。まだ実装されていません。
@@ -43,6 +43,15 @@ call.on("audio", handler);
 ## 開発方針
 
 既存の非公式実装や公式アプリの解析から通信の仕組みを理解することはありますが、既存ライブラリのコード、生成型定義、文書やAPI命名をコピーしません。完全なクリーンルームとは称しません。濫用を目的とする機能（スパム、一斉送信、自動友だち追加など）は対象外です。
+
+## AI使用について / AI-assisted development
+
+このプロジェクトの調査・実装・検証・ドキュメント作成は、AIアシスタント
+（Muse）の支援を受けて開発しています。実機検証と最終判断は人間が行っています。
+
+> Development of this project (investigation, implementation, verification,
+> and documentation) is AI-assisted (Muse). Live-device verification and
+> final decisions are done by a human.
 
 ## ライセンス
 
