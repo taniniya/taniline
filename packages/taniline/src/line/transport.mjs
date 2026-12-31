@@ -161,7 +161,6 @@ export class LineTransport {
     const controller = new AbortController();
     const limit = timeoutMs ?? (longPollMs ? longPollMs + 15_000 : this.#timeoutMs);
     const timer = setTimeout(() => controller.abort(new Error("timeout")), limit);
-    timer.unref?.();
     const onAbort = () => controller.abort(signal.reason);
     signal?.addEventListener("abort", onAbort, { once: true });
     let response;
@@ -298,7 +297,6 @@ export class LineTransport {
     const controller = new AbortController();
     const limit = timeoutMs ?? this.#timeoutMs;
     const timer = setTimeout(() => controller.abort(new Error("timeout")), limit);
-    timer.unref?.();
     const onAbort = () => controller.abort(signal.reason);
     signal?.addEventListener("abort", onAbort, { once: true });
     try {

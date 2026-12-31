@@ -209,7 +209,6 @@ const sleep = (ms, signal) => new Promise((resolve) => {
     resolve();
   };
   timer = setTimeout(done, delay);
-  timer.unref?.();
   try {
     signal?.addEventListener?.("abort", done, { once: true });
   } catch {
@@ -408,7 +407,6 @@ class CallSessionProxy extends Emitter {
             timer = setTimeout(() => {
               reject(new AmeCallError("通話の切断がタイムアウトしました", { code: "CALL_STATE" }));
             }, 10_000);
-            timer.unref?.();
           }),
         ]);
         if (!this.#endedSettled) {
@@ -593,7 +591,6 @@ export function createClient(options = {}) {
         });
       }
     }, Math.min(MAX_TIMER_MS, remaining));
-    internal.timer.unref?.();
   }
 
   async function persistSession() {
